@@ -25,7 +25,7 @@ configured by `docs.json`. The **API Reference** is auto-generated from
 - Do not document `POST /v1/numbers/attach`. It is operator-only.
 - Numbers send and receive SMS. Document sending as `POST /v1/messages` with `agent_id`, `to_number`, `body` and optional `media_url`, `from_number_id` (Python SDK: `client.messages.send`, MCP tool `send_sms`). `list_conversations` is REST-only.
 - MCP is `https://api.agentline.cloud/mcp`. Claude connects with OAuth (sign in on the hosted consent page at agentline.cloud/oauth/consent, press Allow); other clients use `mcp-remote` and a Bearer key. The connector user guide is `claude-connector.mdx`.
-- Voice presets are `female-1`, `female-2`, `female-3`, `male-1`, `male-2`, and `male-3`.
+- `GET /v1/voices` lists every voice (studio and carrier voices) with gender, accent, language and a public `sample_url` clip; any listed `voice_id` can be set. The shortcuts `female-1`, `female-2`, `female-3`, `male-1`, `male-2` and `male-3` still work.
 - Prefer the Python SDK in examples (`from agentline_ai import AgentLine`), then a
   `curl` or `fetch` tab. The Node package is not on npm. Do not document
   `npm i agentline` as an install that works. Live transfers dial only
