@@ -62,6 +62,13 @@ Outbound calls **listen first**. The pipeline classifies what picked up:
   agent leaves one written from the call's prompt. See [Agents](/guides/agents).
 </Note>
 
+## Calls in another language
+
+When the person you call speaks a language other than the agent's, pass
+`speech_language` with the call, for example `"es-419"` (Spanish) or `"ar-SA"`
+(Arabic). The agent listens and speaks in it for that call only. Its voice keeps
+the same gender and takes a native accent where one exists.
+
 ## Test without dialling anyone
 
 Call the test line, `+15555550100`. Any `+1 555` number works the same way:
