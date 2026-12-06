@@ -97,8 +97,13 @@ A `job` returns later. If the call is still on, the voice tells the caller the
 result at the next pause. If the call has ended, your agent gets the event
 `call.job.completed` with the result and decides how to follow up.
 
-Every agent with abilities also has one built-in job, `ask_agent`: the voice
-hands a request that no other ability covers to your agent's own runtime. To limit
+Every agent with abilities also has one built-in ability, `ask_agent`: when
+the caller asks something the voice does not know, or wants something done
+that no other ability covers, the voice asks your agent's own runtime during
+the call. The caller hears short holding lines and then the answer, in the same
+turn. The runtime should answer in one to three short sentences. If it takes longer than about
+45 seconds, the voice says it is still being worked on and gives the answer
+when it arrives. To limit
 who can use it, set `"ask_agent_audience": "owner"` (or `"contacts"`) in
 `~/.agentline/abilities-agt_xxx/settings.json`; `"ask_agent": false` removes
 it.
@@ -159,8 +164,9 @@ Any other answer, a non-2xx status, or no answer in time is a failure.
   have that ability.
 - Actions (`side_effects`) are sent once and never repeated. Lookups may be
   dropped mid-request when the caller keeps talking.
-- There is no built-in `ask_agent` here. Declare your own job for requests
-  nothing else covers.
+- There is no built-in `ask_agent` here. Declare your own job named
+  `ask_agent` (one `request` string field) and the voice uses it the same
+  way: it waits for your result in the same turn.
 
 ## Health
 
