@@ -579,6 +579,29 @@ def rewrite_guide_javascript() -> list[Path]:
     return changed
 
 
+# Country coverage: US + Canada, plus UK (country "GB") mobile numbers.
+# Idempotent, so it can run on upstream wording or on an already stamped spec.
+COUNTRY_WORDING: list[tuple[str, str]] = [
+    ("real US phone numbers", "real US + Canada and UK phone numbers"),
+    ("real US phone number", "real US, Canada or UK phone number"),
+    ("real US and Canadian phone numbers", "real US + Canada and UK phone numbers"),
+    ("real US or Canadian phone numbers", "real US + Canada and UK phone numbers"),
+    ("real US or Canadian phone number", "real US, Canada or UK phone number"),
+    ("US and Canadian phone numbers and voice", "US + Canada and UK phone numbers and voice"),
+    ("US phone numbers and voice", "US + Canada and UK phone numbers and voice"),
+    ("Buy a US or Canadian phone number", "Buy a US, Canada or UK phone number"),
+    ("Buy a US phone number", "Buy a US, Canada or UK phone number"),
+    ("Country code for the phone number (currently only 'US' is supported)", "Country code for the phone number ('US', 'CA' or 'GB')"),
+    ("Country code for the phone number ('US' or 'CA')", "Country code for the phone number ('US', 'CA' or 'GB')"),
+]
+
+
+def country_coverage(text: str) -> str:
+    for old, new in COUNTRY_WORDING:
+        text = text.replace(old, new)
+    return text
+
+
 def replace_once(text: str, old: str, new: str, label: str, *, required: bool) -> str:
     if old in text:
         count = text.count(old)
@@ -612,17 +635,13 @@ def main() -> None:
     if "uses an included subscription number, or charges $" in text:
         optional.update({"POST /v1/numbers cost", "POST /v1/numbers capability"})
     for label, old, new in REPLACEMENTS:
-        updated = new.replace("real US phone number", "real US or Canadian phone number").replace("US phone numbers and voice", "US and Canadian phone numbers and voice")
+        updated = country_coverage(new)
         text = text.replace(new, updated)
         new = updated
         text = replace_once(text, old, new, label, required=label not in optional)
 
-    # Country coverage is shared by both supported provisioning backends.
-    text = text.replace("real US phone number", "real US or Canadian phone number")
-    text = text.replace("US phone numbers and voice", "US and Canadian phone numbers and voice")
-    text = text.replace("real US phone numbers", "real US and Canadian phone numbers")
-    text = text.replace("Country code for the phone number (currently only 'US' is supported)", "Country code for the phone number ('US' or 'CA')")
-    text = text.replace("Buy a US phone number", "Buy a US or Canadian phone number")
+    # Country coverage is shared by every provisioning backend.
+    text = country_coverage(text)
 
     forbidden = [
         "Outbound SMS is not enabled",

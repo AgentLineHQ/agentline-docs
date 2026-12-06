@@ -1,11 +1,11 @@
 ---
 title: Phone Numbers
-description: Provision and manage US or Canadian phone numbers for your agents.
+description: Provision and manage US + Canada and UK phone numbers for your agents.
 ---
 
 # Phone Numbers
 
-Each agent can have **one active phone number**. Numbers are **US or Canada** and
+Each agent can have **one active phone number**. Numbers are **US, Canada or UK** and
 use your included number allowance first; additional numbers cost
 **\$3.00/month** each, deducted from your wallet.
 
@@ -60,9 +60,13 @@ Bearer `al_live_...` key. The Node package is not on npm.
 | Field | Notes |
 |-------|-------|
 | `agent_id` | Agent to assign the number to (required) |
-| `country` | `US` or `CA` |
-| `number_type` | `local`; toll-free availability depends on the number service |
-| `area_code` | Preferred 3-digit US or Canadian area code (e.g. `212`, `415`, `310`) |
+| `country` | `US`, `CA` or `GB` (UK; `UK` also accepted) |
+| `number_type` | `local`; toll-free availability depends on the number service (US + Canada only) |
+| `area_code` | Preferred 3-digit US or Canada area code (e.g. `212`, `415`, `310`); ignored for UK |
+
+UK numbers are +44 7 mobile numbers that handle calls and SMS. There is no area
+code choice: buy one with `country` `"GB"` and leave out `area_code`. The free
+trial covers US or Canada numbers only.
 
 ## List and reassign
 
