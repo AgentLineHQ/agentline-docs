@@ -65,8 +65,13 @@ Bearer `al_live_...` key. The Node package is not on npm.
 | `area_code` | Preferred 3-digit US or Canada area code (e.g. `212`, `415`, `310`); ignored for UK |
 
 UK numbers are +44 7 mobile numbers that handle calls and SMS. There is no area
-code choice: buy one with `country` `"GB"` and leave out `area_code`. The free
-trial covers US or Canada numbers only.
+code choice: buy one with `country` `"GB"` and leave out `area_code`.
+
+UK numbers need a signed-up account with balance or a plan. They are not part
+of the free trial: a never-paid account asking for `GB` gets `402
+uk_not_in_trial`. They cannot be bought without signup through x402 or MPP:
+that flow sells US + Canada numbers only and answers a UK request with `403
+uk_requires_account`.
 
 ## List and reassign
 
