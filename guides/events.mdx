@@ -42,6 +42,9 @@ The backend emits:
 - `call.utterance` — a live caller turn. Its `conversation` field uses `user` and `assistant`.
 - `call.completed`
 - `call.owner_task`
+- `call.runtime_failed` — sent once after a call on which the agent's runtime failed to answer a caller. Payload: `call_id`, `reason`, `failures`, `connector_version`.
+- `call.job.completed` — a job [ability](/guides/abilities) finished after the call ended. Payload: `call_id`, `ability`, `arguments`, `ok`, `data`, `error_code`.
+- `ability.unhealthy` — an ability failed its health check and is no longer offered to the voice.
 - `call.failed`
 - `call.busy`
 - `call.no-answer`

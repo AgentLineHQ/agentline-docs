@@ -25,6 +25,14 @@ Code, Codex, and a `custom` stdin/stdout handler.
 Installing a package, gateway, or OS service may trigger the runtime's safety
 approval. Approve it explicitly; the connector must not bypass that approval.
 
+To update an installed connector, run the same two commands again.
+
+<Tip>
+  For anything a caller needs live (a lookup, a booking), declare
+  [abilities](/guides/abilities). The voice calls your handler directly and
+  speaks from its typed result, with no `call.utterance` round trip.
+</Tip>
+
 ## Protocol
 
 The connector connects to:
@@ -55,8 +63,16 @@ text aloud.
 | `progress` | Adds a note and keeps the caller on hold. They hear canned lines. The text is not spoken. The turn stays open. |
 | `done` | Default. Closes the turn. The hosted voice rephrases the facts in one or two sentences. |
 | `facts` | Closes the turn. The hosted voice rephrases the facts in one or two sentences. |
-| `failed` | Closes the turn. The hosted voice rephrases the facts in one or two sentences. |
+| `failed` | Closes the turn. The hosted voice rephrases the facts in one or two sentences. With `"error": "runtime_failed"` the text is never spoken: the caller hears a short apology instead. |
 | `noop` | Closes the turn with no facts. |
+
+## When the runtime breaks
+
+The connector reports a runtime that crashed, timed out, or is not logged in
+as `failed` with `error: "runtime_failed"`. The caller hears a short apology,
+never the error text. After the call your agent gets one `call.runtime_failed`
+event with the reason. A turn with no frame for 45 seconds is closed the same
+way; send `progress` during long work.
 
 ## Runtime behavior
 
