@@ -103,6 +103,65 @@ who can use it, set `"ask_agent_audience": "owner"` (or `"contacts"`) in
 `~/.agentline/abilities-agt_xxx/settings.json`; `"ask_agent": false` removes
 it.
 
+## Without the connector: your webhook
+
+An agent that runs on a server can answer abilities from the webhook it
+already registered (see [Webhooks](/guides/webhooks)). Declare them with
+`"binding":"http"`:
+
+```bash
+curl -s -X PUT https://api.agentline.cloud/v1/agents/agt_xxx/abilities \
+  -H "Authorization: Bearer al_live_..." \
+  -H "Content-Type: application/json" \
+  -d '{"mode":"on","abilities":[{
+    "name":"check_stock",
+    "description":"Stock level and price of one product, by product name.",
+    "input_schema":{"type":"object","properties":{"product":{"type":"string","description":"Product name as the caller said it"}},"required":["product"]},
+    "binding":"http",
+    "probe_input":{"product":"test"}
+  }]}'
+```
+
+`PUT` replaces the whole list of `http` abilities, so send all of them each
+time. The other fields are the options above without the dashes
+(`kind`, `deadline_ms`, `side_effects`, `audience`, `probe_input`).
+
+On a call AgentLine sends a signed POST to your webhook. Verify the signature
+as for any event. The header `X-AgentLine-Event` is `ability.call`:
+
+```json
+{"event_type":"ability.call","invocation_id":"ac_xxx","agent_id":"agt_xxx","call_id":"call_xxx","ability":"check_stock","kind":"quick","arguments":{"product":"Probiotic Plus"},"deadline_ms":3000,"caller":{"number":"+12125557890","is_owner":false,"contact_name":null},"result_url":"https://api.agentline.cloud/v1/agents/agt_xxx/abilities/results"}
+```
+
+Answer in the HTTP response, within `deadline_ms`:
+
+```json
+{"ok":true,"data":{"product":"Probiotic Plus","in_stock":14,"price":"$24.00"}}
+```
+
+or
+
+```json
+{"ok":false,"error":{"code":"failed","message":"for your own log"}}
+```
+
+`code` is `not_found` (you have no such ability), `invalid_input`,
+`unavailable`, `timeout`, or `failed`. The message is never read to a caller.
+Any other answer, a non-2xx status, or no answer in time is a failure.
+
+- **Jobs** (`"kind":"job"`): answer at once with any 2xx JSON object, for
+  example `{"accepted":true}`. When the work is done, POST
+  `{"invocation_id":"ac_xxx","ok":true,"data":{...}}` to `result_url` with
+  your API key. If the answer already has `ok`, it is taken as the result.
+- **Health checks** arrive as `ability.probe` with the same fields and
+  `runs_handler`: when `true`, run the handler with `arguments` (your
+  `probe_input`); when `false`, only answer `{"ok":true,"data":{}}` if you
+  have that ability.
+- Actions (`side_effects`) are sent once and never repeated. Lookups may be
+  dropped mid-request when the caller keeps talking.
+- There is no built-in `ask_agent` here. Declare your own job for requests
+  nothing else covers.
+
 ## Health
 
 AgentLine runs each ability's `--probe-input` when the connector connects and
@@ -128,9 +187,10 @@ curl -s https://api.agentline.cloud/v1/calls/call_xxx/abilities \
   -H "Authorization: Bearer al_live_..."
 ```
 
-`test` returns `409` when no connector is connected and `400` for a job. The
-connector owns the list: it sends its own on every connect, so add and remove
-abilities with the `ability` command, not the API.
+`test` returns `409` when a connector ability has no connector connected and
+`400` for a job. The connector owns its own abilities: it sends them on every
+connect, so add and remove those with the `ability` command. `http`
+abilities are set with `PUT` and are not touched by the connector.
 
 ## With abilities on
 
