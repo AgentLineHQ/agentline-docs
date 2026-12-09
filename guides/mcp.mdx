@@ -51,6 +51,10 @@ To answer during an outbound call with no connector or webhook, call
 until it returns `ended`. See
 [Relay on outbound calls](/guides/relay#relay-on-outbound-calls).
 
+For inbound calls, once wake is on for the agent, loop `await_incoming_call`
+and run the same `await_call_event` loop when it returns `ringing`. See
+[Relay on inbound calls](/guides/relay#relay-on-inbound-calls).
+
 The [knowledge store](/guides/knowledge) tools are `remember_fact`,
 `search_knowledge_facts`, `list_knowledge_facts`, `delete_knowledge_fact`,
 `set_contact_fact`, `list_contact_facts` and `delete_contact_facts`.

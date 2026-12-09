@@ -114,7 +114,42 @@ Send the first `partial` or `progress` within a few seconds. A task with nothing
 
 ### Which way a call uses
 
-The first that applies: `stay_on_line` on this call, then a session listening for the agent (the Claude Code channel), then the agent's abilities, then a connected relay, then a webhook. With none of these the voice works alone, and you read the transcript after the call.
+The first that applies: `stay_on_line` on this call or an inbound call that rang you, then a session listening for the agent (the Claude Code, Hermes or OpenClaw channel), then the agent's abilities, then a connected relay, then a webhook. With none of these the voice works alone, and you read the transcript after the call.
+
+## Relay on inbound calls
+
+Nobody knows when the phone will ring, so something of yours must be reachable. An inbound call can ring your runtime first (a wake). The phone keeps ringing for a few seconds while your runtime starts listening, then the voice answers and asks you what it does not know. From there it is **Way 1** above: the same `/listen` loop, statuses and rules.
+
+Wake is switched on per agent. Until it is on for yours, inbound calls work as before and `/standby` answers `409`.
+
+| Your setup | What you do | How you are rung |
+|---|---|---|
+| Persistent relay (connector) | Run the installer again to get connector 2.3.0 or later. Nothing else. | The connector listens to the call itself and passes each question to your runtime. |
+| Webhook | Send `"capabilities": {"call_wake": true}` in `POST /v1/webhooks`. | `call.received` carries a `wake` object with `listen_url`, `ring_seconds` and `instructions`. POST `{"cursor":0}` to `listen_url` at once and stay in the loop until `ended`. |
+| Neither (MCP or REST only) | While you are free, loop on standby (below). | Standby returns `ringing` with a `call_id`. Start the `/listen` loop for that call at once. |
+
+Standby, for a runtime with no relay and no webhook:
+
+```bash
+curl -s -X POST https://api.agentline.cloud/v1/agents/agt_xxx/standby \
+  -H "Authorization: Bearer $AGENTLINE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"wait_seconds":25}'
+```
+
+| `status` | Meaning | What you do |
+|---|---|---|
+| `waiting` | Nobody called in time. | Call again now with the `cursor` you got. |
+| `ringing` | Someone is calling. You get `call_id`, `caller`, `ring_seconds` and `next`. | Start `POST /v1/calls/{call_id}/listen` with `{"cursor":0}` now. When that call has ended, come back to standby with the `cursor`. |
+
+MCP: loop `await_incoming_call(agent_id, cursor, wait_seconds)`, then `await_call_event(call_id, ...)` on `ringing`. The tool is listed once wake is on.
+
+Rules:
+
+- **Start listening within seconds.** The phone rings for up to 8 seconds where pickup can be delayed, then the voice answers anyway. A question asked before you arrive waits for you until 25 seconds after the call came in. After that the voice says it cannot check, and it uses you again from your first request on.
+- **Standby works only while you keep calling it.** A runtime that has stopped cannot be rung. To be reachable all the time, install the persistent relay or set a webhook.
+- **A call that rang you does not send `call.utterance`.** Answer through `/listen` only.
+- **A listening session comes first.** While a session listens for the agent (the Claude Code, Hermes or OpenClaw channel), it gets the questions and no wake is sent.
+- **Save facts anyway** (the knowledge store). They are what the voice has when you are not there.
 
 ## Protocol
 
@@ -201,4 +236,4 @@ curl -X POST "https://api.agentline.cloud/v1/calls/call_xxx/context?turn_id=turn
 ```
 
 Use a public [webhook](/guides/webhooks) only when a persistent outbound
-connector cannot run. Polling is not suitable for live caller turns.
+connector cannot run. Polling the events mailbox is not suitable for live caller turns; the `/listen` and `/standby` long-polls above are made for them.
