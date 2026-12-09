@@ -95,6 +95,16 @@ The agent still needs an active number: it is the caller ID.
   ```
 </CodeGroup>
 
+## Stay on the line
+
+To answer what the voice does not know while the person is still on the phone,
+send `"stay_on_line": true` with the call. Then loop
+`POST /v1/calls/{id}/listen` (MCP tool `await_call_event`) until it returns
+`ended`. Each result is `waiting` (call again), `question` (answer it with
+`answer_to` and `answer`) or `ended`. It needs no connector and no webhook.
+See [Relay on outbound calls](/guides/relay#relay-on-outbound-calls) for the
+steps, fields and limits.
+
 ## Control and inspect
 
 <CodeGroup>
@@ -131,9 +141,10 @@ Send short facts, not a script. Include `disposition`:
 
 | `disposition` | What happens |
 | --- | --- |
+| `partial` | One real fact so far. Spoken right away. Turn stays open. |
 | `progress` | Adds a note and keeps the caller on hold. They hear canned lines. The text is not spoken. The turn stays open. |
 | `done` | Default. Closes the turn. The hosted voice rephrases the facts in one or two sentences. |
-| `facts` | Closes the turn. The hosted voice rephrases the facts in one or two sentences. |
+| `facts` | With a `turn_id`: same as `done`. Without one: facts for the whole call; closes nothing. |
 | `failed` | Closes the turn. The hosted voice rephrases the facts in one or two sentences. |
 | `noop` | Closes the turn with no facts. |
 
@@ -173,5 +184,5 @@ context from one turn for another.
 <Note>
   `GET /v1/calls/{id}/transcript` returns `{role, text, timestamp}` turns.
   `role` is `human` (caller) or `agent` (the AI agent). A `call.utterance`
-  `conversation` field uses `user` and `assistant` instead.
+  `transcript` field uses the same roles.
 </Note>
