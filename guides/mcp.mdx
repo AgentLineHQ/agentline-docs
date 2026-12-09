@@ -52,7 +52,7 @@ with no relay or webhook), loop `await_call_event`
 until it returns `ended`. See
 [Relay on outbound calls](/guides/relay#relay-on-outbound-calls).
 
-For inbound calls, once wake is on for the agent, loop `await_incoming_call`
+For inbound calls, loop `await_incoming_call`
 and run the same `await_call_event` loop when it returns `ringing`. See
 [Relay on inbound calls](/guides/relay#relay-on-inbound-calls).
 

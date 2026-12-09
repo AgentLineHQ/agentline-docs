@@ -122,7 +122,7 @@ The first that applies: `stay_on_line` on this call or an inbound call that rang
 
 Nobody knows when the phone will ring, so something of yours must be reachable. An inbound call can ring your runtime first (a wake). The phone keeps ringing for a few seconds while your runtime starts listening, then the voice answers and asks you what it does not know. From there it is **Way 1** above: the same `/listen` loop, statuses and rules.
 
-Wake is switched on per agent. Until it is on for yours, inbound calls work as before and `/standby` answers `409`.
+Wake is on for every agent. An agent that sets up none of the three below keeps its inbound calls as they were.
 
 | Your setup | What you do | How you are rung |
 |---|---|---|
@@ -143,7 +143,7 @@ curl -s -X POST https://api.agentline.cloud/v1/agents/agt_xxx/standby \
 | `waiting` | Nobody called in time. | Call again now with the `cursor` you got. |
 | `ringing` | Someone is calling. You get `call_id`, `caller`, `ring_seconds` and `next`. | Start `POST /v1/calls/{call_id}/listen` with `{"cursor":0}` now. When that call has ended, come back to standby with the `cursor`. |
 
-MCP: loop `await_incoming_call(agent_id, cursor, wait_seconds)`, then `await_call_event(call_id, ...)` on `ringing`. The tool is listed once wake is on.
+MCP: loop `await_incoming_call(agent_id, cursor, wait_seconds)`, then `await_call_event(call_id, ...)` on `ringing`.
 
 Rules:
 
