@@ -47,7 +47,8 @@ Texts are sent with `send_sms` (`agent_id`, `to_number`, `body`; optional
 `sms.received` events.
 
 To answer during an outbound call with no connector or webhook, call
-`make_outbound_call` with `stay_on_line=true`, then loop `await_call_event`
+`make_outbound_call` and, when its result says `stay_on_line: true` (the default
+with no relay or webhook), loop `await_call_event`
 until it returns `ended`. See
 [Relay on outbound calls](/guides/relay#relay-on-outbound-calls).
 
