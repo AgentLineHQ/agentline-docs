@@ -39,7 +39,7 @@ Each event has `{ event_id, agent_id, event_type, payload, created_at }`.
 The backend emits:
 
 - `call.received` — inbound answer
-- `call.utterance` — a live caller turn. Its `conversation` field uses `user` and `assistant`.
+- `call.utterance` — a live caller turn. Its `transcript` field uses the roles `human` and `agent`.
 - `call.completed`
 - `call.owner_task`
 - `call.runtime_failed` — sent once after a call on which the agent's runtime failed to answer a caller. Payload: `call_id`, `reason`, `failures`, `connector_version`.
