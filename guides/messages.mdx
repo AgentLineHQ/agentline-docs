@@ -7,7 +7,8 @@ description: Send SMS from an agent's phone number and read the texts it receive
 
 AgentLine numbers send and receive SMS. Plan allowances cover sent and received
 texts; beyond the allowance each message is $0.02 in either direction, deducted
-from the wallet.
+from the wallet. Texts on a UK number never use the plan: \$0.08 per outbound
+part (every part) and \$0.05 per inbound part, from the wallet.
 
 Send with `POST /v1/messages`, the Python SDK, or the `send_sms` MCP tool. Read
 received texts from message history or from `sms.received`

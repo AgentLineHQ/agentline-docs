@@ -5,9 +5,10 @@ description: Provision and manage US + Canada and UK phone numbers for your agen
 
 # Phone Numbers
 
-Each agent can have **one active phone number**. Numbers are **US, Canada or UK** and
-use your included number allowance first; additional numbers cost
-**\$3.00/month** each, deducted from your wallet.
+Each agent can have **one active phone number**. Numbers are **US, Canada or UK**. US and
+Canada numbers use your included number allowance first; additional ones cost
+**\$3.00/month** each, deducted from your wallet. UK numbers are never plan
+numbers: **\$5.00 every 30 days, always from your wallet**.
 
 ## Free trial
 
@@ -72,6 +73,16 @@ of the free trial: a never-paid account asking for `GB` gets `402
 uk_not_in_trial`. They cannot be bought without signup through x402 or MPP:
 that flow sells US + Canada numbers only and answers a UK request with `403
 uk_requires_account`.
+
+<Warning>
+  Your plan covers calls in every country. UK numbers and UK texts are
+  pay-as-you-go from your wallet: \$5.00 per UK number every 30 days, \$0.08
+  per outbound and \$0.05 per inbound UK SMS part. Keep wallet balance for them
+  even on a plan. A short wallet gets `402 uk_wallet_insufficient`; the buy
+  response adds `billed_from: "wallet"`, `renewal_fee` and a `billing_note`,
+  and `GET /v1/billing/balance` returns a `uk` section that warns when the
+  wallet cannot cover the next UK renewals.
+</Warning>
 
 ## List and reassign
 
