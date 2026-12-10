@@ -23,7 +23,7 @@ MCP server. Examples use `curl`; send the same JSON from any HTTP client.
 | Area | Rule |
 |---|---|
 | Billing | No balance of its own. Calls, texts and numbers are charged to your account. Each charge is in the sub-account's transactions and, as `sub_account_usage`, in yours. |
-| Numbers | Not renewed automatically. You renew each number every 30 days. A number not renewed is released 3 days after `renews_at`. |
+| Numbers | Not renewed automatically. A number that is not renewed is released 3 days after `renews_at`. |
 | Inbound | Prepaid per number. A new number has an inbound cap of \$0 and takes no inbound calls or texts until you raise the cap. |
 | Outbound calls | End after 5 minutes. |
 | Free trial and plans | None. |
@@ -75,36 +75,15 @@ retry returns that `409`, rotate the key to get a working one.
 Each sub-account has `active_numbers`, `active_keys` and `usage_usd`:
 everything charged for it so far.
 
-## Renew a number
+## Numbers
 
 A sub-account buys numbers with its own key, as in
-[Phone Numbers](/guides/numbers). The fee is charged to your account, and the
-number is yours to renew.
-
-```bash
-curl -X POST https://api.agentline.cloud/v1/numbers/num_.../renew \
-  -H "Authorization: Bearer al_live_..." \
-  -H "Content-Type: application/json" \
-  -d '{"current_renews_at": "2027-01-09T10:00:00Z"}'
-```
-
-The request charges the number fee and moves `renews_at` on by 30 days from
-its current value, so renewing early loses no time. It works with your
-reseller key or the sub-account's key.
-
-Send `current_renews_at`, the `renews_at` you last read, to make a retry safe:
-a repeat returns `"renewed": false` and charges nothing. Without it, every
-request buys another 30 days.
-
-| Status | Meaning |
-|---|---|
-| `200` | `renewed`, `charged`, `previous_renews_at`, `renews_at`, `balance_remaining`. |
-| `402` | Your balance does not cover the fee. |
-| `409` | The number is already paid a year ahead, or it renews automatically. |
+[Phone Numbers](/guides/numbers). The fee is charged to your account.
 
 <Warning>
-  A number that is not renewed stays in service for 3 days after `renews_at`
-  and is then released. A released number cannot be recovered.
+  A sub-account's number is not renewed automatically. A number that is not
+  renewed stays in service for 3 days after `renews_at` and is then released.
+  A released number cannot be recovered.
 </Warning>
 
 ## Inbound cap
