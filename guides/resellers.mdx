@@ -1,0 +1,176 @@
+---
+title: Sub-Accounts
+description: Give each of your customer teams its own AgentLine account, key and numbers, billed to your account.
+---
+
+# Sub-Accounts
+
+Sub-accounts are for platforms that offer AgentLine to their own customer
+teams. You hold one AgentLine account, the reseller account, and create one
+sub-account per team. Each sub-account has its own API key, agents, numbers,
+calls, texts and limits. Everything it uses is charged to your balance.
+
+<Note>
+  Sub-accounts are turned on per account. Until then every route on this page
+  answers `403`. Email support@agentline.cloud to have them turned on.
+</Note>
+
+These routes are REST only. They are not in the API Reference, the SDKs or the
+MCP server. Examples use `curl`; send the same JSON from any HTTP client.
+
+## How a sub-account differs
+
+| Area | Rule |
+|---|---|
+| Billing | No balance of its own. Calls, texts and numbers are charged to your account. Each charge is in the sub-account's transactions and, as `sub_account_usage`, in yours. |
+| Numbers | Not renewed automatically. You renew each number every 30 days. A number not renewed is released 3 days after `renews_at`. |
+| Inbound | Prepaid per number. A new number has an inbound cap of \$0 and takes no inbound calls or texts until you raise the cap. |
+| Outbound calls | End after 5 minutes. |
+| Free trial and plans | None. |
+| Email | AgentLine sends a sub-account no email. |
+
+A sub-account's `GET /v1/billing/balance` reads \$0. Its
+`GET /v1/billing/transactions` lists what was charged for it.
+
+## Two kinds of key
+
+- **Your reseller key** creates sub-accounts, rotates their keys and sets
+  inbound caps. Keep it on your server.
+- **A sub-account key** works like any AgentLine key, for that team only. It
+  cannot create sub-accounts or change an inbound cap.
+
+## Create a sub-account
+
+```bash
+curl -X POST https://api.agentline.cloud/v1/sub-accounts \
+  -H "Authorization: Bearer al_live_..." \
+  -H "Content-Type: application/json" \
+  -d '{"external_id": "team_8421", "name": "Acme Support"}'
+```
+
+| Field | Notes |
+|---|---|
+| `external_id` | Your own id for the team. Required. Letters, digits, `.`, `_`, `:` and `-`, up to 128 characters. One sub-account per value. |
+| `name` | Optional label. |
+
+The response (`201`) has `sub_account_id`, `external_id`, `name`,
+`created_at`, `key_id`, `policy` and `api_key`.
+
+<Warning>
+  `api_key` is shown once. Store it before you do anything else.
+</Warning>
+
+A second request with the same `external_id` creates nothing and returns `409`
+with the existing `sub_account_id`. If a create request timed out and the
+retry returns that `409`, rotate the key to get a working one.
+
+## List sub-accounts and rotate keys
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/v1/sub-accounts` | List, newest first. Query: `external_id`, `limit` (1 to 200, default 50), `offset`. |
+| `GET` | `/v1/sub-accounts/{sub_account_id}` | One sub-account. |
+| `POST` | `/v1/sub-accounts/{sub_account_id}/keys/rotate` | Revoke every key of the sub-account and return a new `api_key`, shown once. |
+
+Each sub-account has `active_numbers`, `active_keys` and `usage_usd`:
+everything charged for it so far.
+
+## Renew a number
+
+A sub-account buys numbers with its own key, as in
+[Phone Numbers](/guides/numbers). The fee is charged to your account, and the
+number is yours to renew.
+
+```bash
+curl -X POST https://api.agentline.cloud/v1/numbers/num_.../renew \
+  -H "Authorization: Bearer al_live_..." \
+  -H "Content-Type: application/json" \
+  -d '{"current_renews_at": "2027-01-09T10:00:00Z"}'
+```
+
+The request charges the number fee and moves `renews_at` on by 30 days from
+its current value, so renewing early loses no time. It works with your
+reseller key or the sub-account's key.
+
+Send `current_renews_at`, the `renews_at` you last read, to make a retry safe:
+a repeat returns `"renewed": false` and charges nothing. Without it, every
+request buys another 30 days.
+
+| Status | Meaning |
+|---|---|
+| `200` | `renewed`, `charged`, `previous_renews_at`, `renews_at`, `balance_remaining`. |
+| `402` | Your balance does not cover the fee. |
+| `409` | The number is already paid a year ahead, or it renews automatically. |
+
+<Warning>
+  A number that is not renewed stays in service for 3 days after `renews_at`
+  and is then released. A released number cannot be recovered.
+</Warning>
+
+## Inbound cap
+
+Each sub-account number has an inbound cap: a running total in USD. Inbound
+calls (\$0.12 per minute, first minute in full) and inbound texts (\$0.02
+each) count against it. It never resets, and it changes only when you change
+it.
+
+Read it with your reseller key or the sub-account's key:
+
+```bash
+curl https://api.agentline.cloud/v1/numbers/num_.../inbound-cap \
+  -H "Authorization: Bearer al_live_..."
+```
+
+```json
+{
+  "number_id": "num_...",
+  "phone_number": "+14155550123",
+  "inbound_cap_usd": 5.0,
+  "inbound_used_usd": 1.38,
+  "inbound_reserved_usd": 0.0,
+  "inbound_remaining_usd": 3.62,
+  "inbound_calls_blocked": false,
+  "inbound_sms_blocked": false,
+  "call_rate_per_minute": 0.12,
+  "inbound_sms_rate": 0.02
+}
+```
+
+Change it with your reseller key:
+
+```bash
+curl -X PUT https://api.agentline.cloud/v1/numbers/num_.../inbound-cap \
+  -H "Authorization: Bearer al_live_..." \
+  -H "Content-Type: application/json" \
+  -d '{"increase_by_usd": 5, "idempotency_key": "topup_3391"}'
+```
+
+| Field | Notes |
+|---|---|
+| `cap_usd` | Set the running total. Repeating the request changes nothing. |
+| `increase_by_usd` | Add to the current cap. Send `idempotency_key` with it so a retry adds once. |
+| `idempotency_key` | Your id for this change. A repeated key returns `"applied": false`. |
+
+Send exactly one of `cap_usd` and `increase_by_usd`. The cap cannot be set
+below what the number has already used.
+
+When the cap is used up:
+
+- An inbound call is refused with a short spoken notice once what remains
+  does not cover one more minute. A call in progress ends when it has used
+  what remained when it started; `inbound_reserved_usd` is the amount held
+  for calls in progress.
+- An inbound text is dropped once what remains does not cover it. It is not
+  stored, charged or delivered, and cannot be recovered later.
+
+<Note>
+  The cap limits inbound use. The money still comes from your balance, so
+  keep it funded: with an empty balance, calls and texts stop whatever the
+  cap says.
+</Note>
+
+## Outbound call limit
+
+`POST /v1/calls` from a sub-account returns `max_duration_seconds` (`300`).
+The call ends within a few seconds of the limit, counted from the moment it is
+answered.
