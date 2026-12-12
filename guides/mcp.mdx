@@ -42,6 +42,11 @@ the contacts tools (`create_contact`, `list_contacts`, `update_contact`). See
 [Contacts](/guides/contacts).
 `release_phone_number` is destructive: it unrents the number from the carrier
 and cannot be undone. It is refused while a call or lease is still active.
+A call placed over an OAuth connection (a connector such as
+[AgentLine for Claude](/claude-connector)) opens with a spoken notice that an
+AI assistant is calling and that the call is transcribed; `on_behalf_of` names
+who it is for. Inbound calls to numbers bought over such a connection open the
+same way. Connections that use an API key are unchanged.
 Texts are sent with `send_sms` (`agent_id`, `to_number`, `body`; optional
 `media_url`, `from_number_id`), listed with `list_messages`, and received as
 `sms.received` events.

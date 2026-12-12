@@ -9,6 +9,10 @@ AgentLine is a remote MCP connector. Once connected, Claude can create voice
 agents, rent phone numbers, place and monitor calls, read transcripts and
 received SMS, and manage event webhooks on your AgentLine account.
 
+Every call Claude places opens by telling the person that an AI assistant is
+calling for you and that the call is transcribed. See
+[What the people on the line are told](#what-the-people-on-the-line-are-told).
+
 Server URL: `https://api.agentline.cloud/mcp`
 
 ## Before you connect
@@ -58,10 +62,50 @@ same consent page opens in your browser.
 ## Example prompts
 
 - "Create an AgentLine voice agent called Front Desk that books appointments for a dental clinic, rent a number in the 415 area code and attach it."
-- "Call +14155550100 with my Front Desk agent, ask whether they are open on Saturday, and summarise the transcript when it finishes."
+- "Call +14155550100 with my Front Desk agent on behalf of Lee Dental, ask whether they are open on Saturday, and summarise the transcript when it finishes."
 - "Show my AgentLine calls from this week with their duration and cost."
 - "Set the webhook for my Front Desk agent to https://example.com/hooks/agentline and send a test event."
 - "What is my AgentLine balance and where did I spend it this month?"
+
+## What the people on the line are told
+
+AgentLine speaks a notice at the start of every call the connector is involved
+in. It is added by AgentLine, before the agent's own greeting, and a prompt
+cannot remove it.
+
+| Call | First words the other person hears |
+|---|---|
+| A call Claude places | "Hello, this is an AI assistant calling on behalf of Lee Dental. This call is transcribed." |
+| A call Claude places without a name | "Hello, this is an AI assistant calling on someone's behalf. This call is transcribed." |
+| A call to a number bought through the connector | "Hello, you have reached an AI assistant. This call is transcribed." |
+
+- Tell Claude who the call is for ("call on behalf of Lee Dental"). Claude
+  passes it as `on_behalf_of` and the notice names it.
+- If someone asks whether they are talking to a person, the agent says it is
+  an AI.
+- What is said on a call is kept as a text transcript on your account. No audio
+  recording is kept. Texts sent to your numbers are stored the same way.
+- Numbers you bought outside the connector, and calls your own code places
+  with an API key, keep the greeting you configured. Telling those callers is
+  up to you; pass `on_behalf_of` on a call to add the notice.
+
+## What the tools can do
+
+In plain words, with **Read and write** access Claude can:
+
+- **Send.** Place phone calls and send SMS to other people from your numbers,
+  and speak new information into a call that is in progress.
+- **Pay.** Spend your plan allowance or prepaid wallet on numbers, call minutes
+  and texts. No tool adds funds, moves money or pays anyone else.
+- **Delete.** Delete agents, contacts, saved facts and webhooks, hang up a
+  call, and release a phone number. A released number cannot be recovered.
+  Reading events with `poll_events` removes them from the queue.
+- **Change where your data goes.** Set a webhook URL that then receives your
+  call and SMS events, transcripts included. No tool creates API keys, invites
+  people or shares your account.
+- **Store.** Save contacts and facts about callers that you ask it to keep, so
+  the agent can use them on later calls.
+- **Publish.** Nothing. No tool posts anything publicly.
 
 ## Permissions
 
@@ -76,8 +120,9 @@ pushing context into a live call, consuming events, replacing a webhook and
 deleting an agent.
 
 <Warning>
-You are responsible for having consent to call the people your agent contacts
-and for following the calling rules where they are. AgentLine numbers cannot
+You are responsible for having consent to call or text the people your agent
+contacts and for following the calling rules where they are. The spoken notice
+does not replace that consent. AgentLine numbers cannot
 reach emergency services. See the [terms of service](https://agentline.cloud/terms).
 </Warning>
 
