@@ -46,7 +46,8 @@ A call placed over an OAuth connection (a connector such as
 [AgentLine for Claude](/claude-connector)) opens with a spoken notice that an
 AI assistant is calling and that the call is transcribed; `on_behalf_of` names
 who it is for. Inbound calls to numbers bought over such a connection open the
-same way. Connections that use an API key are unchanged.
+same way. Connections that use an API key are unchanged, and `on_behalf_of`
+is ignored on them.
 Texts are sent with `send_sms` (`agent_id`, `to_number`, `body`; optional
 `media_url`, `from_number_id`), listed with `list_messages`, and received as
 `sms.received` events.
