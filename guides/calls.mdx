@@ -187,39 +187,3 @@ context from one turn for another.
   `role` is `human` (caller) or `agent` (the AI agent). A `call.utterance`
   `transcript` field uses the same roles.
 </Note>
-
-## Recordings
-
-`GET /v1/calls/{id}/recording` returns a link to the call's audio:
-
-```json
-{
-  "call_id": "call_abc123",
-  "status": "completed",
-  "available": true,
-  "url": "https://api.agentline.cloud/v1/calls/call_abc123/recording/audio?token=...",
-  "expires_at": "2026-12-16T10:00:00+00:00",
-  "content_type": "audio/wav",
-  "size_bytes": 5212062,
-  "duration_seconds": 108
-}
-```
-
-The link needs no API key, opens only this call and expires after one hour.
-Request the endpoint again for a new one. Anyone with the link can listen until
-it expires, so do not post it publicly. Add `&download=true` to save the file.
-
-When there is no audio, `available` is `false` and `reason` is one of
-`in_progress`, `processing` (ask again in a minute), `not_recorded`,
-`transcript_only` (a connector call, where people are told the call is
-transcribed) or `deleted`.
-
-You can also play the recording next to the transcript in the dashboard, under
-**Calls**.
-
-<Note>
-  Calls are recorded on most numbers, inbound and outbound. Outbound calls
-  placed before December 16, 2026 have no recording. Some places require you to
-  tell people they are recorded; add it to your agent's greeting if that applies
-  to you.
-</Note>
