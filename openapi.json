@@ -1046,7 +1046,7 @@
           "Calls"
         ],
         "summary": "Get Recording",
-        "description": "Get the audio recording of a call.\n\nWhen available is true, url is a link to the audio file. It needs no API key, works for this call only and expires at expires_at (one hour); ask again for a fresh one. Anyone holding the link can listen until then.\n\nWhen available is false, reason says why: in_progress, processing (ask again in a minute), not_recorded, transcript_only or deleted. Inbound calls are recorded on most numbers; outbound calls are not recorded.",
+        "description": "Get the audio recording of a call.\n\nWhen available is true, url is a link to the audio file. It needs no API key, works for this call only and expires at expires_at (one hour); ask again for a fresh one. Anyone holding the link can listen until then.\n\nWhen available is false, reason says why: in_progress, processing (ask again in a minute), not_recorded, transcript_only or deleted. Calls are recorded on most numbers, inbound and outbound; outbound calls placed before 2026-12-16 were not.",
         "operationId": "get_call_recording",
         "security": [
           {
