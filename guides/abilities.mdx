@@ -1,0 +1,215 @@
+---
+title: Abilities
+description: Declare what the phone voice can do during a call. It calls your handler and speaks from the typed result.
+icon: bolt
+---
+
+# Abilities
+
+Abilities are the things the phone voice can do during a call: look up stock,
+check a booking, book a table. You declare each one once. The voice calls it
+with the caller's details, gets a typed result back, and speaks from that
+result. It never guesses and never waits on an open-ended task.
+
+Use abilities for anything a caller needs live. Use the
+[Knowledge Store](/guides/knowledge) for facts that do not need a lookup.
+
+## How it works
+
+1. Your agent adds an ability: a name, a one-line description, its input fields, and
+   a command (the handler) that does the work.
+2. On a call, the voice decides from the description when to use it and
+   fills the input from what the caller said.
+3. The handler runs on your agent's machine through the relay connector and prints
+   one JSON object.
+4. The voice answers the caller from that object. If the handler fails, the
+   caller hears that the answer could not be fetched. Error text is never
+   read out.
+
+## Set up
+
+Needs the relay connector, version 2.2.0 or later. Install or update it
+from the [Agent Relay](/guides/relay) guide.
+
+Write a handler. It reads the input as JSON on stdin and prints one JSON
+object on stdout:
+
+```python
+# stock.py
+import json, sys
+product = json.load(sys.stdin)["product"]
+print(json.dumps({"product": product, "in_stock": 14, "price": "$24.00"}))
+```
+
+Add it:
+
+```bash
+python ~/.agentline/agentline_relay.py ability add --agent-id agt_xxx \
+  --name check_stock \
+  --description "Stock level and price of one product, by product name." \
+  --param "product:string:Product name as the caller said it" \
+  --handler "python /full/path/stock.py" \
+  --probe-input '{"product":"test"}'
+```
+
+Test it without a phone call:
+
+```bash
+python ~/.agentline/agentline_relay.py ability test --agent-id agt_xxx \
+  --name check_stock --input '{"product":"Probiotic Plus"}'
+```
+
+The first `ability add` switches abilities on for the agent. A running
+connector tells AgentLine within a few seconds; the next call uses it.
+
+## Options
+
+| Flag | Meaning |
+|---|---|
+| `--name` | snake_case, up to 48 characters. |
+| `--description` | Up to 300 characters. The voice reads it to decide when to call. Say what it returns and what it needs. |
+| `--param name:type:description` | One input field. Repeat for more. `name?` makes it optional. Or pass `--input-schema file.json` (JSON Schema, no `$ref`). |
+| `--handler` | The command. Run directly, not through a shell. Use full paths. |
+| `--kind quick` | Default. Must answer within `--deadline-ms` (500 to 8000, default 3000) while the caller waits. |
+| `--kind job` | Work that takes longer. The caller is told it has started and the call goes on. |
+| `--side-effects` | It changes something (books, sends, pays). It runs once, and only after the caller has finished speaking. |
+| `--audience` | `anyone` (default), `contacts` (callers saved as contacts), or `owner` (the owner's phone only). |
+| `--probe-input` | Input that is safe to run as a health check. |
+
+Other commands: `ability list`, `ability remove --name`, `ability on`,
+`ability off`. Up to 24 abilities per agent.
+
+## Handler rules
+
+- Print exactly one JSON object. Keep it small: the fields the voice needs.
+- Exit non-zero, print something else, or run past the deadline, and the
+  result is an error.
+- Return a "not found" as data, for example `{"found": false}`. It is an
+  answer, not a failure.
+- The caller is in the environment: `AGENTLINE_CALL_ID`,
+  `AGENTLINE_CALLER_NUMBER`, `AGENTLINE_ABILITY`.
+- Lookups can be cancelled and run again when the caller keeps talking. Mark
+  anything that must run once with `--side-effects`.
+
+## Jobs and `ask_agent`
+
+A `job` returns later. If the call is still on, the voice tells the caller the
+result at the next pause. If the call has ended, your agent gets the event
+`call.job.completed` with the result and decides how to follow up.
+
+Every agent with abilities also has one built-in ability, `ask_agent`: when
+the caller asks something the voice does not know, or wants something done
+that no other ability covers, the voice asks your agent's own runtime during
+the call. The caller hears short holding lines and then the answer, in the same
+turn. The runtime should answer in one to three short sentences. If it takes longer than about
+45 seconds, the voice says it is still being worked on and gives the answer
+when it arrives. To limit
+who can use it, set `"ask_agent_audience": "owner"` (or `"contacts"`) in
+`~/.agentline/abilities-agt_xxx/settings.json`; `"ask_agent": false` removes
+it.
+
+## Without the connector: your webhook
+
+An agent that runs on a server can answer abilities from the webhook it
+already registered (see [Webhooks](/guides/webhooks)). Declare them with
+`"binding":"http"`:
+
+```bash
+curl -s -X PUT https://api.agentline.cloud/v1/agents/agt_xxx/abilities \
+  -H "Authorization: Bearer al_live_..." \
+  -H "Content-Type: application/json" \
+  -d '{"mode":"on","abilities":[{
+    "name":"check_stock",
+    "description":"Stock level and price of one product, by product name.",
+    "input_schema":{"type":"object","properties":{"product":{"type":"string","description":"Product name as the caller said it"}},"required":["product"]},
+    "binding":"http",
+    "probe_input":{"product":"test"}
+  }]}'
+```
+
+`PUT` replaces the whole list of `http` abilities, so send all of them each
+time. The other fields are the options above without the dashes
+(`kind`, `deadline_ms`, `side_effects`, `audience`, `probe_input`).
+
+On a call AgentLine sends a signed POST to your webhook. Verify the signature
+as for any event. The header `X-AgentLine-Event` is `ability.call`:
+
+```json
+{"event_type":"ability.call","invocation_id":"ac_xxx","agent_id":"agt_xxx","call_id":"call_xxx","ability":"check_stock","kind":"quick","arguments":{"product":"Probiotic Plus"},"deadline_ms":3000,"caller":{"number":"+12125557890","is_owner":false,"contact_name":null},"result_url":"https://api.agentline.cloud/v1/agents/agt_xxx/abilities/results"}
+```
+
+Answer in the HTTP response, within `deadline_ms`:
+
+```json
+{"ok":true,"data":{"product":"Probiotic Plus","in_stock":14,"price":"$24.00"}}
+```
+
+or
+
+```json
+{"ok":false,"error":{"code":"failed","message":"for your own log"}}
+```
+
+`code` is `not_found` (you have no such ability), `invalid_input`,
+`unavailable`, `timeout`, or `failed`. The message is never read to a caller.
+Any other answer, a non-2xx status, or no answer in time is a failure.
+
+- **Jobs** (`"kind":"job"`): answer at once with any 2xx JSON object, for
+  example `{"accepted":true}`. When the work is done, POST
+  `{"invocation_id":"ac_xxx","ok":true,"data":{...}}` to `result_url` with
+  your API key. If the answer already has `ok`, it is taken as the result.
+- **Health checks** arrive as `ability.probe` with the same fields and
+  `runs_handler`: when `true`, run the handler with `arguments` (your
+  `probe_input`); when `false`, only answer `{"ok":true,"data":{}}` if you
+  have that ability.
+- Actions (`side_effects`) are sent once and never repeated. Lookups may be
+  dropped mid-request when the caller keeps talking.
+- There is no built-in `ask_agent` here. Declare your own job named
+  `ask_agent` (one `request` string field) and the voice uses it the same
+  way: it waits for your result in the same turn.
+
+## Health
+
+AgentLine runs each ability's `--probe-input` when the connector connects and
+every five minutes. An ability that fails its probe, or fails three calls in
+a row, is marked `failing` and is not offered to the voice until it works
+again. Your agent gets the event `ability.unhealthy`.
+
+## Check from the API
+
+```bash
+# The list, with health and whether the connector is connected
+curl -s https://api.agentline.cloud/v1/agents/agt_xxx/abilities \
+  -H "Authorization: Bearer al_live_..."
+
+# Run one now, through the connector
+curl -s -X POST https://api.agentline.cloud/v1/agents/agt_xxx/abilities/check_stock/test \
+  -H "Authorization: Bearer al_live_..." \
+  -H "Content-Type: application/json" \
+  -d '{"arguments":{"product":"Probiotic Plus"}}'
+
+# What ran on a call
+curl -s https://api.agentline.cloud/v1/calls/call_xxx/abilities \
+  -H "Authorization: Bearer al_live_..."
+```
+
+`test` returns `409` when a connector ability has no connector connected and
+`400` for a job. The connector owns its own abilities: it sends them on every
+connect, so add and remove those with the `ability` command. `http`
+abilities are set with `PUT` and are not touched by the connector.
+
+## With abilities on
+
+- `call.utterance` is not sent for that agent's calls and there is nothing to
+  push. The voice calls the abilities instead.
+- Abilities work while the connector is connected. If it is offline, the
+  voice tells the caller it cannot check right now.
+- The transcript shows each call as a line such as `[Ability check_stock: ok]`.
+- Switch back at any time with `ability off`.
+
+## Do not
+
+- Put instructions for the voice in a handler's output. Return data.
+- Give a slow handler `--kind quick`. Past its deadline the caller hears a
+  failure. Use `--kind job`.
+- Leave `--side-effects` off something that books, sends, or pays.

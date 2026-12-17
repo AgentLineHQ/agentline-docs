@@ -35,15 +35,32 @@ Clients without MCP OAuth connect with `mcp-remote` and a Bearer API key
 }
 ```
 
-The server mounts the agent-facing REST operations as 42 tools, including
-`create_agent`, `make_outbound_call`, `push_call_context`, `send_sms`, `list_messages`, and
+The server mounts the agent-facing REST operations as 38 tools, including
+`create_agent`, `make_outbound_call`, `await_call_event`, `get_call_state`,
+`update_call_state`, `push_call_context`, `send_sms`, `list_messages`, and
 the contacts tools (`create_contact`, `list_contacts`, `update_contact`). See
 [Contacts](/guides/contacts).
 `release_phone_number` is destructive: it unrents the number from the carrier
 and cannot be undone. It is refused while a call or lease is still active.
+A call placed over an OAuth connection (a connector such as
+[AgentLine for Claude](/claude-connector)) opens with a spoken notice that an
+AI assistant is calling and that the call is transcribed; `on_behalf_of` names
+who it is for. Inbound calls to numbers bought over such a connection open the
+same way. Connections that use an API key are unchanged, and `on_behalf_of`
+is ignored on them.
 Texts are sent with `send_sms` (`agent_id`, `to_number`, `body`; optional
 `media_url`, `from_number_id`), listed with `list_messages`, and received as
 `sms.received` events.
+
+To answer during an outbound call with no connector or webhook, call
+`make_outbound_call` and, when its result says `stay_on_line: true` (the default
+with no relay or webhook), loop `await_call_event`
+until it returns `ended`. See
+[Relay on outbound calls](/guides/relay#relay-on-outbound-calls).
+
+For inbound calls, loop `await_incoming_call`
+and run the same `await_call_event` loop when it returns `ringing`. See
+[Relay on inbound calls](/guides/relay#relay-on-inbound-calls).
 
 The [knowledge store](/guides/knowledge) tools are `remember_fact`,
 `search_knowledge_facts`, `list_knowledge_facts`, `delete_knowledge_fact`,
