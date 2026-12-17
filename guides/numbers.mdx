@@ -78,7 +78,8 @@ Calls stay in the number's own country: a US or Canada number calls US + Canada
 numbers, a UK number calls UK numbers. International calling is not enabled.
 UK numbers also text UK numbers only: other destinations get `400
 uk_destination_not_supported`, and UK premium-rate, 070 and pager numbers get
-`400 uk_premium_not_supported`. Neither is billed.
+`400 uk_premium_not_supported`. UK numbers send plain texts only, so a
+`media_url` gets `400 uk_media_not_supported`. None of these is billed.
 
 UK stock is limited. When no number is left, the purchase gets `409
 uk_sold_out` and nothing is charged, so do not retry it.
