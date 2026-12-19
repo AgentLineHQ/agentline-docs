@@ -74,7 +74,7 @@ the same gender and takes a native accent where one exists.
 Call the test line, `+15555550100`. Any `+1 555` number works the same way:
 area code 555 belongs to no real US or Canada number.
 
-- Nothing is dialled or billed, and free trial minutes are not used.
+- Nothing is dialled or billed.
 - The call returns at once with `status: "completed"` and `test: true`.
 - The transcript has two lines: your agent's greeting and the test line's reply.
 - `call.completed` fires with `test: true`, so webhooks and the relay can be tested too.
