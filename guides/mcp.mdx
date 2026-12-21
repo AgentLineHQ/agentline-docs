@@ -52,9 +52,9 @@ Texts are sent with `send_sms` (`agent_id`, `to_number`, `body`; optional
 `media_url`, `from_number_id`), listed with `list_messages`, and received as
 `sms.received` events.
 
-To answer during an outbound call with no connector or webhook, call
-`make_outbound_call` and, when its result says `stay_on_line: true` (the default
-with no relay or webhook), loop `await_call_event`
+To answer during an outbound call, call `make_outbound_call` and, when its
+result says `stay_on_line: true` (the default for every call you place, with
+or without a webhook), loop `await_call_event`
 until it returns `ended`. See
 [Relay on outbound calls](/guides/relay#relay-on-outbound-calls).
 

@@ -98,11 +98,13 @@ The agent still needs an active number: it is the caller ID.
 ## Stay on the line
 
 To answer what the voice does not know while the person is still on the phone,
-dial as usual. When the response says `"stay_on_line": true` (the default for an
-agent with no relay or webhook; send `true` to force it, `false` to turn it off), loop
+dial as usual. When the response says `"stay_on_line": true` (the default for every call you
+place, with or without a webhook; only an agent with a connected relay is left out,
+`true` includes it, `false` turns listening off), loop
 `POST /v1/calls/{id}/listen` (MCP tool `await_call_event`) until it returns
 `ended`. Each result is `waiting` (call again), `question` (answer it with
-`answer_to` and `answer`) or `ended`. It needs no connector and no webhook.
+`answer_to` and `answer`) or `ended`. It needs no connector and no webhook, and
+while you listen the call's questions are not sent to the agent's webhook.
 See [Relay on outbound calls](/guides/relay#relay-on-outbound-calls) for the
 steps, fields and limits.
 
