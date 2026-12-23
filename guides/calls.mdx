@@ -56,6 +56,10 @@ Outbound calls **listen first**. The pipeline classifies what picked up:
 | Voicemail key menu (*"press 2 to record"*) | Presses **2**, then leaves a message |
 | IVR (*"Press 1 for sales"*) | Sends a real DTMF tone for a key the menu actually offered. `0` is used only if the menu listed it. |
 | Call screening (*"State your name"*) | States name and purpose |
+| Silence | Speaks first after about 2 seconds |
+
+A call that did not connect (`failed`, `busy`, `no-answer`, `canceled`) says why in
+`failure_reason`, for example a new number that is still activating.
 
 <Note>
   The message is the agent's `voicemail_message` when set. Without it, the
