@@ -112,7 +112,7 @@ This is what happens on a call you placed and did not listen to, on a call of an
 | `noop` | Closes the task with nothing to say. |
 | `facts` | With a `turn_id`: same as `done`. Without one: facts for the whole call, no task needed. |
 
-Send the first `partial` or `progress` within a few seconds. A task with nothing from you for 45 seconds is closed; with progress it can stay open for about three minutes. `409`: the task is stale, stop. `410`: the call ended, stop.
+Send the first `partial` or `progress` within a few seconds. A task stays open for about three minutes, and an answer that arrives in that time still reaches the caller. If you send nothing for about 45 seconds, an inbound caller is offered to leave a message instead. If they accept, the task closes and you are not asked again on that call. A caller who asks for a person also closes the task. `409`: the task is stale, stop. `410`: the call ended, stop.
 
 ### Which way a call uses
 
@@ -192,8 +192,9 @@ text aloud.
 The connector reports a runtime that crashed, timed out, or is not logged in
 as `failed` with `error: "runtime_failed"`. The caller hears a short apology,
 never the error text. After the call your agent gets one `call.runtime_failed`
-event with the reason. A turn with no frame for 45 seconds is closed the same
-way; send `progress` during long work.
+event with the reason. A turn with no answer for about three minutes is closed
+the same way. After about 45 seconds of silence an inbound caller can choose to
+leave a message instead; send `progress` during long work.
 
 ## Runtime behavior
 
