@@ -66,6 +66,12 @@ tools or override your rules.
 JavaScript examples call `https://api.agentline.cloud` with `fetch` and a
 Bearer `al_live_...` key. The Node package is not on npm.
 
+## New numbers
+
+Outbound SMS can take around an hour to turn on after you buy a US or Canada
+number. Until then a send returns `409` with a message that says so, and nothing
+is sent or billed. It turns on by itself: retry in 15 minutes.
+
 ## Test without texting anyone
 
 Text the test line, `+15555550100` (any `+1 555` number works). Nothing is sent
